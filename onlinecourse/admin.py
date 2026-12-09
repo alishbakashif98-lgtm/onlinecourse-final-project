@@ -2,13 +2,13 @@ from django.contrib import admin
 from .models import Course, Lesson, Instructor, Learner, Question, Choice, Submission
 
 
-class QuestionInline(admin.StackedInline):
-    model = Question
+class ChoiceInline(admin.StackedInline):
+    model = Choice
     extra = 2
 
 
-class ChoiceInline(admin.StackedInline):
-    model = Choice
+class QuestionInline(admin.StackedInline):
+    model = Question
     extra = 2
 
 
@@ -26,7 +26,7 @@ class CourseAdmin(admin.ModelAdmin):
 
 class QuestionAdmin(admin.ModelAdmin):
     inlines = [ChoiceInline]
-    list_display = ['content']
+    list_display = ['question_text']
 
 
 class LessonAdmin(admin.ModelAdmin):
