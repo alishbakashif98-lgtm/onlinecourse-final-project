@@ -2,7 +2,7 @@ from django.shortcuts import render
 from django.http import HttpResponseRedirect
 from .models import Course, Enrollment, Question, Choice, Submission
 from django.contrib.auth.models import User
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse
 from django.views import generic
 from django.contrib.auth import login, logout, authenticate
@@ -98,13 +98,13 @@ def enroll(request, course_id):
 
 
 def extract_answers(request):
-    submitted_answers = []
+    submitted_anwsers = []
     for key in request.POST:
         if key.startswith('choice'):
             value = request.POST[key]
             choice_id = int(value)
-            submitted_answers.append(choice_id)
-    return submitted_answers
+            submitted_anwsers.append(choice_id)
+    return submitted_anwsers
 
 
 def submit(request, course_id):
@@ -115,7 +115,7 @@ def submit(request, course_id):
     choices = extract_answers(request)
     submission.choices.set(choices)
     submission_id = submission.id
-    return HttpResponseRedirect(reverse(viewname='onlinecourse:exam_result', args=(course_id, submission_id,)))
+    return HttpResponseRedirect(reverse(viewname='onlinecourse:show_exam_result', args=(course_id, submission_id,)))
 
 
 def show_exam_result(request, course_id, submission_id):
@@ -123,11 +123,17 @@ def show_exam_result(request, course_id, submission_id):
     course = get_object_or_404(Course, pk=course_id)
     submission = Submission.objects.get(id=submission_id)
     choices = submission.choices.all()
+    selected_ids = list(choices.values_list('id', flat=True))
+
     total_score = 0
-    for choice in choices:
-        if choice.is_correct:
-            total_score += choice.question.grade
+    questions = course.question_set.all()
+    for question in questions:
+        if question.is_get_score(selected_ids):
+            total_score += question.grade
+
     context['course'] = course
     context['grade'] = total_score
     context['choices'] = choices
+    context['selected_ids'] = selected_ids
+
     return render(request, 'onlinecourse/exam_result_bootstrap.html', context)
